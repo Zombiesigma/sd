@@ -1,0 +1,185 @@
+// Prisma schema for SD School Website
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("admin") // super_admin | admin | operator
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Banner {
+  id        String   @id @default(cuid())
+  title     String
+  subtitle  String?
+  image     String
+  link      String?
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model KategoriBerita {
+  id     String   @id @default(cuid())
+  name   String   @unique
+  slug   String   @unique
+  berita Berita[]
+}
+
+model Berita {
+  id          String          @id @default(cuid())
+  title       String
+  slug        String          @unique
+  excerpt     String?
+  content     String
+  thumbnail   String?
+  images      String?
+  categoryId  String?
+  tags        String?
+  status      String          @default("draft") // draft | published | scheduled
+  scheduledAt DateTime?
+  views       Int             @default(0)
+  seoTitle    String?
+  seoDesc     String?
+  author      String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  category    KategoriBerita? @relation(fields: [categoryId], references: [id])
+}
+
+model Pengumuman {
+  id         String   @id @default(cuid())
+  title      String
+  content    String
+  attachment String?
+  fileName   String?
+  priority   String   @default("normal") // penting | normal
+  status     String   @default("published")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Guru {
+  id         String   @id @default(cuid())
+  name       String
+  photo      String?
+  jabatan    String
+  mapel      String?
+  nip        String?
+  pendidikan String?
+  pengalaman String?
+  prestasi   String?
+  email      String?
+  phone      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Prestasi {
+  id          String   @id @default(cuid())
+  title       String
+  type        String // siswa | guru | sekolah
+  level       String? // kecamatan | kabupaten | provinsi | nasional | internasional
+  year        String
+  description String?
+  dokumentasi String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Galeri {
+  id          String   @id @default(cuid())
+  title       String
+  type        String   @default("foto") // foto | video
+  description String?
+  cover       String?
+  items       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model KategoriDokumen {
+  id      String    @id @default(cuid())
+  name    String    @unique
+  dokumen Dokumen[]
+}
+
+model Dokumen {
+  id         String            @id @default(cuid())
+  title      String
+  deskripsi  String?
+  categoryId String?
+  fileUrl    String
+  fileName   String?
+  fileSize   String?
+  fileType   String?
+  downloads  Int               @default(0)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  category   KategoriDokumen?  @relation(fields: [categoryId], references: [id])
+}
+
+model SchoolProfile {
+  id           String   @id @default("singleton")
+  name         String   @default("SD Negeri Harapan Bangsa")
+  npsn         String?
+  address      String?
+  phone        String?
+  email        String?
+  website      String?
+  sejarah      String?
+  visi         String?
+  misi         String?
+  identitas    String?
+  akreditasi   String?
+  strukturImg  String?
+  sambutan     String?
+  sambutanFoto String?
+  kepalaNama   String?
+  kepalaNip    String?
+  fasilitas    String?
+  logo         String?
+  mapsEmbed    String?
+  facebook     String?
+  instagram    String?
+  youtube      String?
+  tiktok       String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Statistik {
+  id       String @id @default("singleton")
+  siswa    Int    @default(0)
+  guru     Int    @default(0)
+  kelas    Int    @default(0)
+  prestasi Int    @default(0)
+  alumni   Int    @default(0)
+}
+
+model ProgramUnggulan {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  icon        String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userName  String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+}
