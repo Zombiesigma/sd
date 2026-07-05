@@ -1,13 +1,15 @@
-import { db } from "@/lib/db";
+import { getById, update, remove } from "@/lib/firestore";
 import { ok, err, withAdmin } from "@/lib/http";
 import { logActivity } from "@/lib/auth";
+
+const COLL = "guru";
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const item = await db.guru.findUnique({ where: { id } });
+  const item = await getById(COLL, id);
   if (!item) return err("Guru tidak ditemukan", 404);
   return ok(item);
 }
@@ -19,20 +21,17 @@ export async function PUT(
   return withAdmin(async (session) => {
     const { id } = await params;
     const body = await req.json();
-    const item = await db.guru.update({
-      where: { id },
-      data: {
-        name: body.name,
-        photo: body.photo,
-        jabatan: body.jabatan,
-        mapel: body.mapel,
-        nip: body.nip,
-        pendidikan: body.pendidikan,
-        pengalaman: body.pengalaman,
-        prestasi: body.prestasi,
-        email: body.email,
-        phone: body.phone,
-      },
+    const item = await update(COLL, id, {
+      name: body.name,
+      photo: body.photo,
+      jabatan: body.jabatan,
+      mapel: body.mapel,
+      nip: body.nip,
+      pendidikan: body.pendidikan,
+      pengalaman: body.pengalaman,
+      prestasi: body.prestasi,
+      email: body.email,
+      phone: body.phone,
     });
     await logActivity(session.name, "update_guru", item.name);
     return ok(item);
@@ -45,9 +44,9 @@ export async function DELETE(
 ) {
   return withAdmin(async (session) => {
     const { id } = await params;
-    const item = await db.guru.findUnique({ where: { id } });
+    const item = await getById(COLL, id);
     if (!item) return err("Guru tidak ditemukan", 404);
-    await db.guru.delete({ where: { id } });
+    await remove(COLL, id);
     await logActivity(session.name, "delete_guru", item.name);
     return ok({ success: true });
   }) as any;

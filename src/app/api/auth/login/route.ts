@@ -1,23 +1,23 @@
-import { db } from "@/lib/db";
+import { getByField, create } from "@/lib/firestore";
 import { hashPassword, verifyPassword, createSession } from "@/lib/auth";
 import { ok, err } from "@/lib/http";
+
+const ADMIN_COLLECTION = "admin_users";
 
 export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
     if (!email || !password) return err("Email dan password wajib diisi", 400);
 
-    let user = await db.adminUser.findUnique({ where: { email } });
+    let user = await getByField(ADMIN_COLLECTION, "email", email);
 
     // Auto-bootstrap super admin on first login attempt with default credentials
     if (!user && email === "admin@sd-harapanbangsa.sch.id") {
-      user = await db.adminUser.create({
-        data: {
-          email,
-          password: hashPassword("admin123"),
-          name: "Administrator",
-          role: "super_admin",
-        },
+      user = await create(ADMIN_COLLECTION, {
+        email,
+        password: hashPassword("admin123"),
+        name: "Administrator",
+        role: "super_admin",
       });
     }
 

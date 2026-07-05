@@ -194,3 +194,30 @@ Stage Summary:
 - Project COMPLETE and browser-verified.
 - Admin demo login: admin@sd-harapanbangsa.sch.id / admin123
 - Single route / serves entire SPA (public + admin)
+
+---
+Task ID: F1-F5
+Agent: main
+Task: Migrate database from Prisma/SQLite to Firebase Firestore
+
+Work Log:
+- Installed `firebase` package (v12.15.0)
+- Created src/lib/firebase.ts (singleton init with user-provided config) and src/lib/firestore.ts (data-access helpers: listAll, getById, getByField, create, update, remove, count, incrementField, upsert, clearCollection, attachCategory)
+- Rewrote auth.ts (logActivity uses Firestore) and auth/login route (Firestore admin_users lookup + auto-bootstrap super admin)
+- Rewrote ALL content API routes to Firestore: berita, pengumuman, guru, prestasi, galeri, dokumen (+download), banner, kategori-berita (+_count), kategori-dokumen (+_count), profil (singleton upsert), statistik (singleton upsert), program, dashboard, users (+password change), logs
+- Search/filter done in JS (fetch all + filter) to avoid Firestore composite-index requirements (small dataset)
+- Single-field equality lookups (getByField) use Firestore where+limit (auto-indexed)
+- Wrote scripts/seed-firebase.ts (clears all collections then populates full demo data) + added `bun run seed:firebase` script
+- Frontend completely unchanged (API contracts identical)
+- Lint: 0 errors, 0 warnings
+- Agent Browser: app renders gracefully with empty states, no console errors
+
+BLOCKER (user action required):
+- Firestore backend returns PERMISSION_DENIED: "Cloud Firestore API has not been used in project website-sd-2a3bb before or it is disabled"
+- The user must: (1) enable Cloud Firestore API, (2) create a Firestore database instance, (3) set security rules to allow read/write (test mode), then run `bun run seed:firebase`
+- Until then, all reads return [] and writes only hit local offline cache (not persisted)
+
+Stage Summary:
+- Database layer fully migrated to Firebase Firestore (client SDK, server-side singleton)
+- All 14 collections mapped: admin_users, school_profile, statistik, program_unggulan, kategori_berita, kategori_dokumen, berita, pengumuman, guru, prestasi, galeri, dokumen, banner, activity_logs
+- App is Firestore-ready; awaiting user to enable Firestore in their project + re-run seed

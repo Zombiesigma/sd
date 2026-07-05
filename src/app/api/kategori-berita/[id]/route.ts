@@ -1,5 +1,7 @@
-import { db } from "@/lib/db";
-import { ok, err, withAdmin } from "@/lib/http";
+import { remove } from "@/lib/firestore";
+import { ok, withAdmin } from "@/lib/http";
+
+const COLL = "kategori_berita";
 
 export async function DELETE(
   _req: Request,
@@ -7,7 +9,7 @@ export async function DELETE(
 ) {
   return withAdmin(async () => {
     const { id } = await params;
-    await db.kategoriBerita.delete({ where: { id } });
+    await remove(COLL, id);
     return ok({ success: true });
   }) as any;
 }

@@ -1,18 +1,24 @@
-import { db } from "@/lib/db";
+import {
+  getById,
+  update,
+  remove,
+  attachCategory,
+} from "@/lib/firestore";
 import { ok, err, withAdmin } from "@/lib/http";
 import { logActivity } from "@/lib/auth";
+
+const COLL = "dokumen";
+const CAT_COLL = "kategori_dokumen";
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const item = await db.dokumen.findUnique({
-    where: { id },
-    include: { category: true },
-  });
+  const item = await getById(COLL, id);
   if (!item) return err("Dokumen tidak ditemukan", 404);
-  return ok(item);
+  const withCat = await attachCategory(item, CAT_COLL);
+  return ok(withCat);
 }
 
 export async function PUT(
@@ -22,21 +28,18 @@ export async function PUT(
   return withAdmin(async (session) => {
     const { id } = await params;
     const body = await req.json();
-    const item = await db.dokumen.update({
-      where: { id },
-      data: {
-        title: body.title,
-        deskripsi: body.deskripsi,
-        categoryId: body.categoryId,
-        fileUrl: body.fileUrl,
-        fileName: body.fileName,
-        fileSize: body.fileSize,
-        fileType: body.fileType,
-      },
-      include: { category: true },
+    const item = await update(COLL, id, {
+      title: body.title,
+      deskripsi: body.deskripsi,
+      categoryId: body.categoryId,
+      fileUrl: body.fileUrl,
+      fileName: body.fileName,
+      fileSize: body.fileSize,
+      fileType: body.fileType,
     });
     await logActivity(session.name, "update_dokumen", item.title);
-    return ok(item);
+    const withCat = await attachCategory(item, CAT_COLL);
+    return ok(withCat);
   }) as any;
 }
 
@@ -46,9 +49,9 @@ export async function DELETE(
 ) {
   return withAdmin(async (session) => {
     const { id } = await params;
-    const item = await db.dokumen.findUnique({ where: { id } });
+    const item = await getById(COLL, id);
     if (!item) return err("Dokumen tidak ditemukan", 404);
-    await db.dokumen.delete({ where: { id } });
+    await remove(COLL, id);
     await logActivity(session.name, "delete_dokumen", item.title);
     return ok({ success: true });
   }) as any;

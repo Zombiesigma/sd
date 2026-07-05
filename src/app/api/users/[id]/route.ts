@@ -1,6 +1,8 @@
-import { db } from "@/lib/db";
+import { getById, update, remove } from "@/lib/firestore";
 import { ok, err, withAdmin } from "@/lib/http";
 import { hashPassword, verifyPassword, logActivity } from "@/lib/auth";
+
+const COLL = "admin_users";
 
 export async function PUT(
   req: Request,
@@ -9,7 +11,7 @@ export async function PUT(
   return withAdmin(async (session) => {
     const { id } = await params;
     const body = await req.json();
-    const existing = await db.adminUser.findUnique({ where: { id } });
+    const existing = await getById(COLL, id);
     if (!existing) return err("User tidak ditemukan", 404);
 
     // Password change
@@ -20,25 +22,23 @@ export async function PUT(
       } else if (session.role !== "super_admin") {
         return err("Password saat ini wajib diisi", 400);
       }
-      await db.adminUser.update({
-        where: { id },
-        data: { password: hashPassword(body.newPassword) },
-      });
+      await update(COLL, id, { password: hashPassword(body.newPassword) });
       await logActivity(session.name, "change_password", existing.email);
       return ok({ success: true });
     }
 
-    const user = await db.adminUser.update({
-      where: { id },
-      data: {
-        name: body.name ?? existing.name,
-        email: body.email ?? existing.email,
-        role: body.role ?? existing.role,
-      },
-      select: { id: true, email: true, name: true, role: true },
+    const user = await update(COLL, id, {
+      name: body.name ?? existing.name,
+      email: body.email ?? existing.email,
+      role: body.role ?? existing.role,
     });
     await logActivity(session.name, "update_user", user.email);
-    return ok(user);
+    return ok({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    });
   }) as any;
 }
 
@@ -48,10 +48,11 @@ export async function DELETE(
 ) {
   return withAdmin(async (session) => {
     const { id } = await params;
-    if (id === session.userId) return err("Tidak dapat menghapus akun sendiri", 400);
-    const user = await db.adminUser.findUnique({ where: { id } });
+    if (id === session.userId)
+      return err("Tidak dapat menghapus akun sendiri", 400);
+    const user = await getById(COLL, id);
     if (!user) return err("User tidak ditemukan", 404);
-    await db.adminUser.delete({ where: { id } });
+    await remove(COLL, id);
     await logActivity(session.name, "delete_user", user.email);
     return ok({ success: true });
   }) as any;

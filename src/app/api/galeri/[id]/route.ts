@@ -1,13 +1,15 @@
-import { db } from "@/lib/db";
+import { getById, update, remove } from "@/lib/firestore";
 import { ok, err, withAdmin } from "@/lib/http";
 import { logActivity } from "@/lib/auth";
+
+const COLL = "galeri";
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const item = await db.galeri.findUnique({ where: { id } });
+  const item = await getById(COLL, id);
   if (!item) return err("Album tidak ditemukan", 404);
   return ok(item);
 }
@@ -19,16 +21,14 @@ export async function PUT(
   return withAdmin(async (session) => {
     const { id } = await params;
     const body = await req.json();
-    const item = await db.galeri.update({
-      where: { id },
-      data: {
-        title: body.title,
-        type: body.type,
-        description: body.description,
-        cover: body.cover,
-        items: body.items ? JSON.stringify(body.items) : undefined,
-      },
-    });
+    const data: any = {
+      title: body.title,
+      type: body.type,
+      description: body.description,
+      cover: body.cover,
+    };
+    if (body.items) data.items = JSON.stringify(body.items);
+    const item = await update(COLL, id, data);
     await logActivity(session.name, "update_galeri", item.title);
     return ok(item);
   }) as any;
@@ -40,9 +40,9 @@ export async function DELETE(
 ) {
   return withAdmin(async (session) => {
     const { id } = await params;
-    const item = await db.galeri.findUnique({ where: { id } });
+    const item = await getById(COLL, id);
     if (!item) return err("Album tidak ditemukan", 404);
-    await db.galeri.delete({ where: { id } });
+    await remove(COLL, id);
     await logActivity(session.name, "delete_galeri", item.title);
     return ok({ success: true });
   }) as any;

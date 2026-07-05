@@ -1,6 +1,6 @@
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from "crypto";
 import { cookies } from "next/headers";
-import { db } from "./db";
+import { create } from "./firestore";
 
 const SESSION_SECRET =
   process.env.SESSION_SECRET || "sd-sekolah-harapan-bangsa-secret-key-2024";
@@ -82,6 +82,6 @@ export async function requireAdmin() {
 
 export async function logActivity(userName: string, action: string, detail?: string) {
   try {
-    await db.activityLog.create({ data: { userName, action, detail } });
+    await create("activity_logs", { userName, action, detail });
   } catch {}
 }

@@ -1,16 +1,15 @@
-import { db } from "@/lib/db";
+import { getById, incrementField } from "@/lib/firestore";
 import { ok, err } from "@/lib/http";
+
+const COLL = "dokumen";
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const doc = await db.dokumen.findUnique({ where: { id } });
+  const doc = await getById(COLL, id);
   if (!doc) return err("Dokumen tidak ditemukan", 404);
-  await db.dokumen.update({
-    where: { id },
-    data: { downloads: { increment: 1 } },
-  });
-  return ok({ url: doc.fileUrl, downloads: doc.downloads + 1 });
+  const downloads = await incrementField(COLL, id, "downloads", 1);
+  return ok({ url: doc.fileUrl, downloads });
 }
